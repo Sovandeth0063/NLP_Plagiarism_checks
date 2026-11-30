@@ -85,7 +85,8 @@ veritext-plagiarism-checker/
     ├── test_preprocessor.py       # Case insensitivity, stopwords, stemming, abbreviations
     ├── test_lexical_scratch.py    # Worked cosine math, zero-vector/OOV guards, BM25
     ├── test_hybrid_pipeline.py    # Exact, edited, paraphrase gap, short sentence, scratch mode
-    └── test_parser_and_api.py     # .txt/.docx/.pdf parsing and FastAPI endpoint tests
+    ├── test_parser_and_api.py     # .txt/.docx/.pdf parsing and FastAPI endpoint tests
+    └── test_ui_streamlit.py       # Automated Streamlit AppTest UI & benchmark tab tests
 ```
 
 ---
@@ -111,9 +112,11 @@ python scripts/build_index.py
 python scripts/run_eval.py
 ```
 
-### 4. Run Automated Tests
+### 4. Run Automated Tests (Including UI & API)
 ```powershell
 pytest
+# Or run only the automated Streamlit UI tests:
+pytest tests/test_ui_streamlit.py
 ```
 
 ### 5. Launch the Interactive Streamlit Dashboard
