@@ -1,0 +1,362 @@
+[
+  {
+    "id": "E01",
+    "ground_truth_category": "exact_copy",
+    "expected_source": "nlp_chapter5_notes.txt",
+    "text": "Cosine similarity treats each document as a vector of word weights and measures the angle between two vectors."
+  },
+  {
+    "id": "E02",
+    "ground_truth_category": "exact_copy",
+    "expected_source": "nlp_chapter5_notes.txt",
+    "text": "Bag of words keeps track of which terms occur and how often, while ignoring word order inside the sentence."
+  },
+  {
+    "id": "E03",
+    "ground_truth_category": "exact_copy",
+    "expected_source": "vector_space_and_tfidf.txt",
+    "text": "TF-IDF multiplies a term's local frequency inside a document by the logarithm of its inverse document frequency across the collection."
+  },
+  {
+    "id": "E04",
+    "ground_truth_category": "exact_copy",
+    "expected_source": "bm25_and_probabilistic_ir.txt",
+    "text": "Unlike unscaled TF-IDF, BM25 introduces term frequency saturation so that repeated mentions of a word yield diminishing returns."
+  },
+  {
+    "id": "E05",
+    "ground_truth_category": "exact_copy",
+    "expected_source": "dense_retrieval_and_sbert.txt",
+    "text": "Sentence-BERT uses siamese transformer networks to produce semantically meaningful sentence vectors that can be compared using cosine similarity."
+  },
+  {
+    "id": "E06",
+    "ground_truth_category": "exact_copy",
+    "expected_source": "retrieval_augmented_generation.txt",
+    "text": "Reciprocal Rank Fusion merges ranked lists from multiple retrievers by summing inverse rank scores without requiring score calibration."
+  },
+  {
+    "id": "E07",
+    "ground_truth_category": "exact_copy",
+    "expected_source": "near_duplicate_detection.txt",
+    "text": "MinHash computes compact random permutation signatures whose collision probability directly estimates the true Jaccard similarity."
+  },
+  {
+    "id": "E08",
+    "ground_truth_category": "exact_copy",
+    "expected_source": "search_evaluation_metrics.txt",
+    "text": "Precision at k measures the fraction of retrieved documents in the top k positions that are genuinely relevant to the user query."
+  },
+  {
+    "id": "E09",
+    "ground_truth_category": "exact_copy",
+    "expected_source": "query_understanding_and_expansion.txt",
+    "text": "Spelling correction resolves typographical mistakes by selecting dictionary candidates within an edit distance of one or two characters."
+  },
+  {
+    "id": "E10",
+    "ground_truth_category": "exact_copy",
+    "expected_source": "inverted_index_compression.txt",
+    "text": "Gap encoding compresses sorted postings by storing incremental differences between consecutive document IDs instead of full integers."
+  },
+  {
+    "id": "E11",
+    "ground_truth_category": "exact_copy",
+    "expected_source": "pagerank_and_learning_to_rank.txt",
+    "text": "Field weighting assigns higher importance to term matches occurring in document titles or section headings than in body paragraphs."
+  },
+  {
+    "id": "E12",
+    "ground_truth_category": "exact_copy",
+    "expected_source": "topic_modeling_and_lsa.txt",
+    "text": "Latent Semantic Analysis applies singular value decomposition to factorize a sparse term-document matrix into low-rank semantic concepts."
+  },
+  {
+    "id": "E13",
+    "ground_truth_category": "exact_copy",
+    "expected_source": "information_retrieval_systems.docx",
+    "text": "Boolean retrieval executes strict logical expressions over postings lists, returning binary matches without relevance ordering."
+  },
+  {
+    "id": "E14",
+    "ground_truth_category": "exact_copy",
+    "expected_source": "neural_search_overview.pdf",
+    "text": "Bi-encoder retrieval precomputes dense embeddings for every document passage offline so query matching requires only one forward pass."
+  },
+  {
+    "id": "E15",
+    "ground_truth_category": "exact_copy",
+    "expected_source": "plagiarism_detection_methods.pdf",
+    "text": "Sentence-level attribution highlights exactly which source passages correspond to each flagged segment inside a submitted manuscript."
+  },
+  {
+    "id": "L01",
+    "ground_truth_category": "lightly_edited",
+    "expected_source": "nlp_chapter5_notes.txt",
+    "text": "Cosine similarity models each article as a weighted word vector and computes the angle separating the two vectors."
+  },
+  {
+    "id": "L02",
+    "ground_truth_category": "lightly_edited",
+    "expected_source": "nlp_chapter5_notes.txt",
+    "text": "Text similarity measures how alike two passages are in semantic meaning or wording."
+  },
+  {
+    "id": "L03",
+    "ground_truth_category": "lightly_edited",
+    "expected_source": "vector_space_and_tfidf.txt",
+    "text": "Terms appearing in all documents get an inverse document frequency score of zero and drop out of ranking."
+  },
+  {
+    "id": "L04",
+    "ground_truth_category": "lightly_edited",
+    "expected_source": "bm25_and_probabilistic_ir.txt",
+    "text": "BM25 also performs document length normalization via parameter b, penalizing overly long texts compared to average document length."
+  },
+  {
+    "id": "L05",
+    "ground_truth_category": "lightly_edited",
+    "expected_source": "dense_retrieval_and_sbert.txt",
+    "text": "The all-MiniLM-L6-v2 encoder maps sentences into 384-dimensional normalized vectors optimized for fast CPU similarity search."
+  },
+  {
+    "id": "L06",
+    "ground_truth_category": "lightly_edited",
+    "expected_source": "retrieval_augmented_generation.txt",
+    "text": "Hybrid retrieval blends sparse BM25 keyword search with dense vector search to capture both exact identifiers and semantic meaning."
+  },
+  {
+    "id": "L07",
+    "ground_truth_category": "lightly_edited",
+    "expected_source": "near_duplicate_detection.txt",
+    "text": "Locality-Sensitive Hashing places similar MinHash signatures into common buckets so engines avoid costly pairwise comparisons."
+  },
+  {
+    "id": "L08",
+    "ground_truth_category": "lightly_edited",
+    "expected_source": "search_evaluation_metrics.txt",
+    "text": "Normalized Discounted Cumulative Gain favors search systems that place the most relevant documents near the top of results."
+  },
+  {
+    "id": "L09",
+    "ground_truth_category": "lightly_edited",
+    "expected_source": "inverted_index_compression.txt",
+    "text": "An inverted index associates every vocabulary word with a sorted postings list of document IDs containing that word."
+  },
+  {
+    "id": "L10",
+    "ground_truth_category": "lightly_edited",
+    "expected_source": "pagerank_and_learning_to_rank.txt",
+    "text": "Learning to rank trains supervised models on click data or relevance labels to fuse multiple ranking features."
+  },
+  {
+    "id": "L11",
+    "ground_truth_category": "lightly_edited",
+    "expected_source": "transformer_attention_mechanisms.txt",
+    "text": "BERT pre-trains deep bidirectional representations by predicting masked words from both left and right context tokens."
+  },
+  {
+    "id": "L12",
+    "ground_truth_category": "lightly_edited",
+    "expected_source": "text_preprocessing_and_tokenization.txt",
+    "text": "Stopword filtering strips out common function words that carry minimal topical signal for lexical search."
+  },
+  {
+    "id": "L13",
+    "ground_truth_category": "lightly_edited",
+    "expected_source": "nlp_evaluation_handbook.docx",
+    "text": "Macro F1 calculates the unweighted average of per-class F1 scores so minority categories receive equal importance."
+  },
+  {
+    "id": "L14",
+    "ground_truth_category": "lightly_edited",
+    "expected_source": "plagiarism_detection_methods.pdf",
+    "text": "Modern plagiarism detectors pair n-gram fingerprinting with neural semantic similarity models to uncover disguised copying."
+  },
+  {
+    "id": "L15",
+    "ground_truth_category": "lightly_edited",
+    "expected_source": "academic_integrity_guidelines.txt",
+    "text": "Patchwork plagiarism happens when writers stitch together phrases from a source while swapping only isolated words."
+  },
+  {
+    "id": "P01",
+    "ground_truth_category": "paraphrased",
+    "expected_source": "nlp_chapter5_notes.txt",
+    "text": "By turning documents into weighted term vectors, cosine similarity evaluates how closely aligned their directions are."
+  },
+  {
+    "id": "P02",
+    "ground_truth_category": "paraphrased",
+    "expected_source": "nlp_chapter5_notes.txt",
+    "text": "Because cosine measures orientation instead of vector length, document size has almost no effect on the resulting score."
+  },
+  {
+    "id": "P03",
+    "ground_truth_category": "paraphrased",
+    "expected_source": "vector_space_and_tfidf.txt",
+    "text": "Vocabulary items occurring across every document carry an IDF weight of zero and do not influence scoring."
+  },
+  {
+    "id": "P04",
+    "ground_truth_category": "paraphrased",
+    "expected_source": "bm25_and_probabilistic_ir.txt",
+    "text": "Rather than letting keyword counts grow without limit, BM25 applies diminishing gains when a word repeats many times."
+  },
+  {
+    "id": "P05",
+    "ground_truth_category": "paraphrased",
+    "expected_source": "dense_retrieval_and_sbert.txt",
+    "text": "Bi-encoder models identify synonymous phrasing and reworded ideas despite having zero matching terms."
+  },
+  {
+    "id": "P06",
+    "ground_truth_category": "paraphrased",
+    "expected_source": "retrieval_augmented_generation.txt",
+    "text": "Retrieval-augmented generation links a document retriever with an LLM so responses rely on grounded evidence."
+  },
+  {
+    "id": "P07",
+    "ground_truth_category": "paraphrased",
+    "expected_source": "near_duplicate_detection.txt",
+    "text": "Jaccard similarity computes the ratio of shared shingles to the total number of distinct shingles across two texts."
+  },
+  {
+    "id": "P08",
+    "ground_truth_category": "paraphrased",
+    "expected_source": "search_evaluation_metrics.txt",
+    "text": "Recall at k measures the percentage of all target records successfully retrieved among the highest k rankings."
+  },
+  {
+    "id": "P09",
+    "ground_truth_category": "paraphrased",
+    "expected_source": "query_understanding_and_expansion.txt",
+    "text": "Typo repair fixes misspelled searches by picking valid dictionary words just one or two character edits away."
+  },
+  {
+    "id": "P10",
+    "ground_truth_category": "paraphrased",
+    "expected_source": "inverted_index_compression.txt",
+    "text": "Instead of recording full numeric IDs, gap compression saves space by encoding the step sizes between consecutive entries."
+  },
+  {
+    "id": "P11",
+    "ground_truth_category": "paraphrased",
+    "expected_source": "pagerank_and_learning_to_rank.txt",
+    "text": "PageRank assigns higher importance to web pages that receive hyperlinks from other influential websites."
+  },
+  {
+    "id": "P12",
+    "ground_truth_category": "paraphrased",
+    "expected_source": "text_preprocessing_and_tokenization.txt",
+    "text": "Normalizing capital letters to lowercase ensures sentence-initial words align with the same terms later in documents."
+  },
+  {
+    "id": "P13",
+    "ground_truth_category": "paraphrased",
+    "expected_source": "neural_word_embeddings.txt",
+    "text": "Terms appearing within comparable neighboring word contexts usually express closely related meanings."
+  },
+  {
+    "id": "P14",
+    "ground_truth_category": "paraphrased",
+    "expected_source": "information_retrieval_systems.docx",
+    "text": "Distributed search engines shard massive lookup tables across multiple nodes to keep query latency low."
+  },
+  {
+    "id": "P15",
+    "ground_truth_category": "paraphrased",
+    "expected_source": "plagiarism_detection_methods.pdf",
+    "text": "Purely lexical plagiarism checkers overlook rewritten text whenever authors replace synonyms and rearrange grammar."
+  },
+  {
+    "id": "O01",
+    "ground_truth_category": "original",
+    "expected_source": null,
+    "text": "Sparse TF-IDF representations frequently struggle on cross-lingual search when documents use different alphabets."
+  },
+  {
+    "id": "O02",
+    "ground_truth_category": "original",
+    "expected_source": null,
+    "text": "Hyperparameter search over learning rate schedules and dropout probabilities stabilizes transformer pre-training."
+  },
+  {
+    "id": "O03",
+    "ground_truth_category": "original",
+    "expected_source": null,
+    "text": "Academic writing workshops teach undergraduate students how to format APA citations and manage bibliography software."
+  },
+  {
+    "id": "O04",
+    "ground_truth_category": "original",
+    "expected_source": null,
+    "text": "Low-resource language corpora frequently suffer from inconsistent Unicode encoding across legacy web blogs."
+  },
+  {
+    "id": "O05",
+    "ground_truth_category": "original",
+    "expected_source": null,
+    "text": "Inter-annotator agreement measured via Cohen's kappa verifies whether human labelers apply guidelines consistently."
+  },
+  {
+    "id": "O06",
+    "ground_truth_category": "original",
+    "expected_source": null,
+    "text": "Gradient accumulation lets researchers simulate large training batch sizes on consumer graphics cards with limited VRAM."
+  },
+  {
+    "id": "O07",
+    "ground_truth_category": "original",
+    "expected_source": null,
+    "text": "Relational database engines execute B-tree range scans efficiently when filtering sorted timestamp columns."
+  },
+  {
+    "id": "O08",
+    "ground_truth_category": "original",
+    "expected_source": null,
+    "text": "Regular expression engines compiled with deterministic finite automata avoid catastrophic backtracking on untrusted inputs."
+  },
+  {
+    "id": "O09",
+    "ground_truth_category": "original",
+    "expected_source": null,
+    "text": "Data privacy regulations often require stripping personally identifiable phone numbers and emails prior to model training."
+  },
+  {
+    "id": "O10",
+    "ground_truth_category": "original",
+    "expected_source": null,
+    "text": "RESTful web APIs use HTTP status codes such as 422 and 404 to signal validation errors and missing resources clearly."
+  },
+  {
+    "id": "O11",
+    "ground_truth_category": "original",
+    "expected_source": null,
+    "text": "Caching frequently accessed predictions in Redis reduces redundant inference work during peak classroom traffic."
+  },
+  {
+    "id": "O12",
+    "ground_truth_category": "original",
+    "expected_source": null,
+    "text": "Knowledge graphs store entities and typed relations as subject-predicate-object triples for structured reasoning."
+  },
+  {
+    "id": "O13",
+    "ground_truth_category": "original",
+    "expected_source": null,
+    "text": "Sentiment analysis classifiers often misinterpret sarcasm when punctuation and pragmatic context are ignored."
+  },
+  {
+    "id": "O14",
+    "ground_truth_category": "original",
+    "expected_source": null,
+    "text": "Docker containers bundle application libraries and runtime binaries so student demos run identically across laptops."
+  },
+  {
+    "id": "O15",
+    "ground_truth_category": "original",
+    "expected_source": null,
+    "text": "Dark-mode color palettes improve dashboard readability during long coding sessions while maintaining WCAG contrast ratios."
+  }
+]

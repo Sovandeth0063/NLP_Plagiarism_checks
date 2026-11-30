@@ -1,0 +1,14 @@
+[project]
+name = "veritext-plagiarism-checker"
+version = "1.0.0"
+description = "VeriText: Three-stage Hybrid Plagiarism & Paraphrase Detection System"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-v"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
