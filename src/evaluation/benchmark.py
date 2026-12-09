@@ -1,6 +1,7 @@
 """Empirical benchmark evaluation comparing Jaccard, TF-IDF, SBERT, and Hybrid VeriText."""
 
 import json
+import time
 from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence
@@ -232,3 +233,103 @@ def format_comparison_table(results: Dict) -> str:
         f"4-Class Macro F1: {results['hybrid_4class_macro_f1']*100:.1f}%"
     )
     return "\n".join(lines)
+
+
+def benchmark_custom_texts(
+    detector: HybridPlagiarismDetector,
+    suspect_text: str,
+    jaccard_cutoff: float = 0.35,
+    tfidf_cutoff: float = 0.42,
+    sbert_cutoff: float = 0.67,
+) -> Dict:
+    """Compare Jaccard, TF-IDF, SBERT, and Hybrid VeriText on any user-supplied text."""
+    sentences = detector.preprocessor.split_sentences(suspect_text)
+    chunks = detector.chunks
+    chunk_shingles = [detector.lsh.make_shingles(c.cleaned_tokens) for c in chunks]
+    total_words = sum(len(s.split()) for s in sentences)
+
+    per_sentence: List[Dict] = []
+
+    # 1. Shingling + Jaccard
+    t0 = time.perf_counter()
+    jac_scores, jac_flags = [], []
+    for sent in sentences:
+        tokens = detector.preprocessor.tokenize(sent)
+        q_shingles = detector.lsh.make_shingles(tokens)
+        max_j = max((detector.lsh.jaccard(q_shingles, c_sh) for c_sh in chunk_shingles), default=0.0)
+        jac_scores.append(max_j)
+        jac_flags.append(len(sent.split()) >= detector.min_sentence_words and max_j >= jaccard_cutoff)
+    jac_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+
+    # 2. TF-IDF + Cosine
+    t0 = time.perf_counter()
+    tfidf_scores, tfidf_flags = [], []
+    for sent in sentences:
+        t_scored = detector.lexical.top_k_tfidf(sent, k=1)
+        max_t = t_scored[0][1] if t_scored else 0.0
+        tfidf_scores.append(max_t)
+        tfidf_flags.append(len(sent.split()) >= detector.min_sentence_words and max_t >= tfidf_cutoff)
+    tfidf_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+
+    # 3. SBERT Embeddings Only
+    t0 = time.perf_counter()
+    sbert_scores, sbert_flags = [], []
+    for sent in sentences:
+        s_scored = detector.semantic.query_top_k(sent, k=1)
+        max_s = s_scored[0][1] if s_scored else 0.0
+        sbert_scores.append(max_s)
+        sbert_flags.append(len(sent.split()) >= detector.min_sentence_words and max_s >= sbert_cutoff)
+    sbert_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+
+    # 4. Hybrid (VeriText)
+    t0 = time.perf_counter()
+    report = detector.check_document(suspect_text, top_k=10)
+    hyb_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+    hyb_flags = [r.category != MatchCategory.ORIGINAL for r in report.sentence_results]
+    hyb_scores = [max(r.jaccard_score, r.lexical_score, r.semantic_score) for r in report.sentence_results]
+
+    def _summarize(name: str, flags: List[bool], scores: List[float], ms: float) -> Dict:
+        flagged_sents = sum(1 for f in flags if f)
+        flagged_words = sum(len(s.split()) for s, f in zip(sentences, flags) if f)
+        pct = round(_safe_div(flagged_words * 100.0, total_words), 1)
+        avg_score = round(_safe_div(sum(scores), len(scores)), 3)
+        return {
+            "method": name,
+            "flagged_sentences": flagged_sents,
+            "total_sentences": len(sentences),
+            "similarity_percent": pct,
+            "avg_score": avg_score,
+            "latency_ms": ms,
+        }
+
+    for i, sent in enumerate(sentences):
+        hyb_cat = (
+            report.sentence_results[i].category.value
+            if i < len(report.sentence_results)
+            else MatchCategory.ORIGINAL.value
+        )
+        per_sentence.append(
+            {
+                "Sentence": f"S{i + 1}",
+                "Text": sent,
+                "Jaccard": round(jac_scores[i], 2),
+                "TF-IDF": round(tfidf_scores[i], 2),
+                "SBERT": round(sbert_scores[i], 2),
+                "Jaccard Flag": "Yes" if jac_flags[i] else "No",
+                "TF-IDF Flag": "Yes" if tfidf_flags[i] else "No",
+                "SBERT Flag": "Yes" if sbert_flags[i] else "No",
+                "Hybrid Category": hyb_cat,
+            }
+        )
+
+    return {
+        "total_sentences": len(sentences),
+        "total_words": total_words,
+        "methods": [
+            _summarize("Shingling + Jaccard", jac_flags, jac_scores, jac_ms),
+            _summarize("TF-IDF + Cosine", tfidf_flags, tfidf_scores, tfidf_ms),
+            _summarize("SBERT Embeddings Only", sbert_flags, sbert_scores, sbert_ms),
+            _summarize("Hybrid (VeriText)", hyb_flags, hyb_scores, hyb_ms),
+        ],
+        "per_sentence": per_sentence,
+    }

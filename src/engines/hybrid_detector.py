@@ -302,6 +302,47 @@ class HybridPlagiarismDetector:
             thresholds=thresholds,
         )
 
+    @classmethod
+    def build_from_source_text(
+        cls,
+        source_text: str,
+        source_label: str = "Original Source Text",
+        preprocessor: Optional[TextPreprocessor] = None,
+        shared_semantic: Optional[SemanticEngine] = None,
+        thresholds: Optional[Dict[str, float]] = None,
+    ) -> "HybridPlagiarismDetector":
+        """Dynamically index a user-supplied source_text in memory, reusing a loaded SBERT model."""
+        prep = preprocessor or TextPreprocessor()
+        source_sents = prep.split_sentences(source_text)
+        chunks = [
+            ChunkRecord(
+                chunk_id=f"src_s{i:04d}",
+                doc_id="dynamic_source",
+                source_name=source_label,
+                sentence_index=i,
+                raw_text=sent,
+                cleaned_tokens=prep.tokenize(sent),
+            )
+            for i, sent in enumerate(source_sents)
+        ]
+
+        if shared_semantic is not None:
+            temp_semantic = SemanticEngine.__new__(SemanticEngine)
+            temp_semantic.model_name = shared_semantic.model_name
+            temp_semantic.model = shared_semantic.model
+            temp_semantic.index = None
+            temp_semantic.embeddings = None
+        else:
+            temp_semantic = SemanticEngine(model_name=EMBEDDING_MODEL)
+
+        return cls.build_from_chunks(
+            chunks=chunks,
+            documents=[],
+            preprocessor=prep,
+            semantic_engine=temp_semantic,
+            thresholds=thresholds,
+        )
+
     def save_indexes(self, index_dir: Path) -> None:
         """Persist chunks, document metadata, LSH/lexical state, and FAISS embeddings."""
         out_dir = Path(index_dir)

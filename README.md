@@ -2,7 +2,7 @@
 
 **Course Context:** Natural Language Processing — Chapter 5: Text Similarity and Information Retrieval
 
-**VeriText** is a complete three-stage hybrid Information Retrieval (IR) plagiarism and paraphrase checker. It detects **verbatim copying**, **lightly edited / patchwork text**, and **semantic paraphrases** against a local reference corpus (`.txt`, `.pdf`, `.docx`), while providing sentence-level attribution, score breakdowns, a FastAPI REST backend, and an interactive Streamlit dashboard.
+**VeriText** is a three-stage hybrid Information Retrieval (IR) plagiarism and paraphrase checker. It compares suspect text with a supplied source text or file to detect **verbatim copying**, **lightly edited / patchwork text**, and **semantic paraphrases**, while providing sentence-level attribution, score breakdowns, a FastAPI REST backend, and an interactive Streamlit dashboard.
 
 ---
 
@@ -24,28 +24,23 @@ VeriText resolves both limitations using a **3-stage hybrid IR pipeline**:
      - **SBERT Semantic Cosine Similarity**
 
 3. **Stage 3 — Rule-Based Decision Fusion & Word-Weighted Aggregation (`src/engines/hybrid_detector.py`)**
-   - **Exact Copy:** $S_{\text{jac}} \ge 0.75$ or $S_{\text{lex}} \ge 0.85$
-   - **Lightly Edited:** $0.42 \le S_{\text{lex}} < 0.85$ and $S_{\text{sem}} \ge 0.72$
-   - **Paraphrased:** $S_{\text{lex}} < 0.42$ and $S_{\text{sem}} \ge 0.67$
-   - **Original:** Otherwise
+   - Applies the classification rules below in order.
    - Computes word-weighted overall plagiarism percentage, top matched source attribution, and overlapping content terms.
+
+### How Similarity Results Are Classified
+
+The detector compares shingle overlap (Jaccard), lexical similarity (TF-IDF), and semantic similarity (SBERT). It applies these rules in order, so the first matching category wins:
+
+- **Exact Copy (Red):** Jaccard $\ge 0.75$ or TF-IDF $\ge 0.85$ — indicates a near-verbatim match.
+- **Lightly Edited (Amber):** TF-IDF $\ge 0.42$ and $< 0.85$, and SBERT $\ge 0.72$ — indicates substantial wording overlap with some edits.
+- **Paraphrased (Purple):** If neither rule above matched and SBERT $\ge 0.67$ — indicates a semantic match. This can also apply when TF-IDF is $\ge 0.42$ but SBERT is below $0.72$.
+- **Original (Plain):** None of the rules above matched.
 
 ---
 
-## Empirical Benchmark Results (60 Labeled Sentences)
+## Demo Evaluation
 
-Evaluated on `data/benchmark/labeled_dataset.json` (15 Exact Copy, 15 Lightly Edited, 15 Paraphrased, 15 same-domain Original) against the 22-document corpus (106 chunks across `.txt`, `.docx`, `.pdf`):
-
-| Detection Method | Exact Recall | Edited Recall | Paraphrase Recall | FPR | Precision | Overall Recall | Macro F1 | P@3 | Hit@3 |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Shingling + Jaccard | 100.0% | 6.7% | 0.0% | 0.0% | 100.0% | 35.6% | 51.6% | 26.7% | 73.3% |
-| TF-IDF + Cosine | 100.0% | 100.0% | 13.3% | 0.0% | 100.0% | 71.1% | 76.4% | 52.6% | 100.0% |
-| SBERT Embeddings Only | 100.0% | 100.0% | 93.3% | 0.0% | 100.0% | 97.8% | 97.8% | 54.8% | 100.0% |
-| **Hybrid (VeriText)** | **100.0%** | **100.0%** | **93.3%** | **0.0%** | **100.0%** | **97.8%** | **97.8%** | **54.8%** | **100.0%** |
-
-- **Hybrid 4-Class Exact Category Accuracy:** `96.7%`
-- **Hybrid 4-Class Macro F1:** `96.6%`
-- **CPU Inference Latency:** `1.11s` for a 1,068-word (60-sentence) suspect document.
+Run `python scripts/run_eval.py` to compare the three bundled source/suspect pairs in `data/samples/` using Jaccard, TF-IDF, SBERT, and the hybrid detector. The script prints per-method results; it does not require a prebuilt corpus index.
 
 ---
 
@@ -58,17 +53,13 @@ veritext-plagiarism-checker/
 ├── requirements.txt               # Python dependencies
 ├── README.md
 ├── app/
-│   ├── api.py                     # FastAPI REST backend
+│   ├── api.py                     # FastAPI v2 source/suspect comparison API
+│   ├── ui_components.py           # Shared Streamlit components
 │   └── ui_streamlit.py            # Interactive Streamlit dashboard
 ├── data/
-│   ├── corpus/                    # 22 reference files (18 .txt, 2 .docx, 2 .pdf)
-│   ├── samples/                   # Sample suspect files for live demo
-│   ├── benchmark/
-│   │   └── labeled_dataset.json   # 60 labeled test sentences
-│   └── index_store/               # Persisted LSH, TF-IDF/BM25, and FAISS indexes
+│   └── samples/                   # Three bundled source/suspect pairs
 ├── scripts/
-│   ├── build_index.py             # Ingest data/corpus/ and persist indexes
-│   └── run_eval.py                # Benchmark Jaccard, TF-IDF, SBERT, and Hybrid
+│   └── run_eval.py                # Compare the bundled source/suspect pairs
 ├── src/
 │   ├── schemas.py                 # Pydantic request/response/report schemas
 │   ├── ingestion/
@@ -86,7 +77,7 @@ veritext-plagiarism-checker/
     ├── test_lexical_scratch.py    # Worked cosine math, zero-vector/OOV guards, BM25
     ├── test_hybrid_pipeline.py    # Exact, edited, paraphrase gap, short sentence, scratch mode
     ├── test_parser_and_api.py     # .txt/.docx/.pdf parsing and FastAPI endpoint tests
-    └── test_ui_streamlit.py       # Automated Streamlit AppTest UI & benchmark tab tests
+    └── test_ui_streamlit.py       # Automated Streamlit AppTest UI tests
 ```
 
 ---
@@ -101,25 +92,20 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-### 2. Build Corpus Indexes
-Ingests all `.txt`, `.pdf`, and `.docx` files in `data/corpus/` and persists the LSH, lexical, and FAISS indexes to `data/index_store/`:
-```powershell
-python scripts/build_index.py
-```
-
-### 3. Run Benchmark Evaluation
+### 2. Run Demo Comparisons
+Compares the three bundled source/suspect sample pairs:
 ```powershell
 python scripts/run_eval.py
 ```
 
-### 4. Run Automated Tests (Including UI & API)
+### 3. Run Automated Tests (Including UI & API)
 ```powershell
 pytest
 # Or run only the automated Streamlit UI tests:
 pytest tests/test_ui_streamlit.py
 ```
 
-### 5. Launch the Interactive Streamlit Dashboard
+### 4. Launch the Interactive Streamlit Dashboard
 ```powershell
 streamlit run app/ui_streamlit.py
 ```
@@ -130,7 +116,7 @@ Features:
 - Educational toggle for **From-Scratch TF-IDF Mode**
 - Live **Reference Corpus Upload** & **Benchmark Comparison Tab**
 
-### 6. (Optional) Launch the FastAPI Backend
+### 5. (Optional) Launch the FastAPI Backend
 ```powershell
 uvicorn app.api:app --reload --port 8000
 ```
@@ -138,9 +124,8 @@ Open Swagger docs at `http://127.0.0.1:8000/docs`.
 
 | Method | Endpoint | Purpose |
 | :--- | :--- | :--- |
-| `GET` | `/api/v1/health` | Check index status, document/chunk count, embedding model |
-| `GET` | `/api/v1/corpus/list` | List all indexed reference documents |
-| `POST` | `/api/v1/corpus/upload` | Upload `.txt`/`.pdf`/`.docx` reference file and rebuild indexes |
-| `DELETE` | `/api/v1/corpus/{doc_id}` | Remove reference document and rebuild indexes |
-| `POST` | `/api/v1/check` | Check suspect text (JSON) or file (`multipart/form-data`) |
-| `POST` | `/api/v1/check/file` | Typed file upload endpoint for Swagger UI |
+| `GET` | `/api/v2/health` | Check service status and embedding model |
+| `POST` | `/api/v2/compare` | Compare source and suspect text or files |
+| `POST` | `/api/v2/benchmark` | Compare retrieval methods for source and suspect input |
+
+The dynamic source/suspect API uses version 2 because its request contract differs from the retired corpus-based v1 API. For `/api/v2/compare`, send `source_text` and `suspect_text` in JSON, or `source_file` and `suspect_file` as multipart form fields.

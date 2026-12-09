@@ -2,7 +2,7 @@
 
 import os
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 # Prevent transformers from loading TensorFlow when only PyTorch is used
 os.environ.setdefault("USE_TF", "0")
@@ -32,9 +32,55 @@ def _ensure_hf_cache_env() -> None:
 
 _ensure_hf_cache_env()
 
-import faiss
+try:
+    import faiss
+except (ImportError, OSError):
+    faiss = None
+
 import numpy as np
 from sentence_transformers import SentenceTransformer
+
+
+class _NumpyIndexFlatIP:
+    """Exact inner-product fallback matching faiss.IndexFlatIP when FAISS cannot load."""
+
+    def __init__(self, dim: int):
+        self.d = dim
+        self._vectors: np.ndarray = np.zeros((0, dim), dtype="float32")
+
+    @property
+    def ntotal(self) -> int:
+        return int(self._vectors.shape[0])
+
+    def add(self, vectors: np.ndarray) -> None:
+        arr = np.asarray(vectors, dtype="float32")
+        if arr.ndim == 1:
+            arr = arr.reshape(1, -1)
+        if self._vectors.shape[0] == 0:
+            self._vectors = arr.copy()
+        else:
+            self._vectors = np.vstack([self._vectors, arr])
+
+    def search(self, query_vectors: np.ndarray, k: int) -> Tuple[np.ndarray, np.ndarray]:
+        queries = np.asarray(query_vectors, dtype="float32")
+        if queries.ndim == 1:
+            queries = queries.reshape(1, -1)
+        n_queries = queries.shape[0]
+        if self.ntotal == 0 or k <= 0:
+            return (
+                np.full((n_queries, max(k, 0)), -np.inf, dtype="float32"),
+                np.full((n_queries, max(k, 0)), -1, dtype="int64"),
+            )
+        sims = queries @ self._vectors.T
+        eff_k = min(k, self.ntotal)
+        order = np.argsort(-sims, axis=1)[:, :eff_k]
+        top_scores = np.take_along_axis(sims, order, axis=1).astype("float32")
+        top_indices = order.astype("int64")
+        if eff_k < k:
+            pad = k - eff_k
+            top_scores = np.hstack([top_scores, np.full((n_queries, pad), -np.inf, dtype="float32")])
+            top_indices = np.hstack([top_indices, np.full((n_queries, pad), -1, dtype="int64")])
+        return top_scores, top_indices
 
 
 def _resolve_local_snapshot(model_name: str) -> Optional[Path]:
@@ -70,7 +116,7 @@ class SemanticEngine:
                     model_name,
                     cache_folder=str(HF_CACHE_DIR / "hub"),
                 )
-        self.index: Optional[faiss.IndexFlatIP] = None
+        self.index: Optional[Any] = None
         self.embeddings: Optional[np.ndarray] = None
 
     def encode_texts(self, texts: List[str]) -> np.ndarray:
@@ -94,7 +140,7 @@ class SemanticEngine:
         self.embeddings = self.encode_texts(raw_texts)
         dim = self.embeddings.shape[1]
         # Inner product on L2-normalized vectors equals exact cosine similarity
-        self.index = faiss.IndexFlatIP(dim)
+        self.index = faiss.IndexFlatIP(dim) if faiss is not None else _NumpyIndexFlatIP(dim)
         self.index.add(self.embeddings)
 
     def query_top_k(self, query_text: str, k: int = 10) -> List[Tuple[int, float]]:
@@ -142,21 +188,28 @@ class SemanticEngine:
         }
 
     def save(self, index_dir: Path) -> None:
-        """Persist FAISS index and dense embeddings matrix to disk."""
+        """Persist FAISS index (when available) and dense embeddings matrix to disk."""
         out_dir = Path(index_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
         if self.embeddings is not None:
             np.save(out_dir / "embeddings.npy", self.embeddings)
-        if self.index is not None:
+        if faiss is not None and self.index is not None and not isinstance(self.index, _NumpyIndexFlatIP):
             faiss.write_index(self.index, str(out_dir / "faiss.index"))
 
     def load(self, index_dir: Path) -> bool:
-        """Load persisted FAISS index and embeddings from disk."""
+        """Load persisted FAISS index or reconstruct exact NumPy index from embeddings."""
         in_dir = Path(index_dir)
         faiss_path = in_dir / "faiss.index"
         emb_path = in_dir / "embeddings.npy"
-        if not faiss_path.exists() or not emb_path.exists():
+        if not emb_path.exists():
             return False
-        self.index = faiss.read_index(str(faiss_path))
         self.embeddings = np.load(emb_path).astype("float32")
+        if faiss is not None and faiss_path.exists():
+            self.index = faiss.read_index(str(faiss_path))
+        elif len(self.embeddings) > 0:
+            dim = self.embeddings.shape[1]
+            self.index = faiss.IndexFlatIP(dim) if faiss is not None else _NumpyIndexFlatIP(dim)
+            self.index.add(self.embeddings)
+        else:
+            self.index = None
         return True

@@ -59,35 +59,58 @@ def test_extract_txt_docx_and_pdf(tmp_path):
     assert "Sentence-BERT" in pdf_chunks[0].raw_text
 
 
-def test_fastapi_health_corpus_and_check():
+def test_fastapi_dynamic_compare_and_benchmark():
+    from config import SAMPLES_DIR
+
     with TestClient(app) as client:
-        health_resp = client.get("/api/v1/health")
+        health_resp = client.get("/api/v2/health")
         assert health_resp.status_code == 200
         hdata = health_resp.json()
         assert hdata["status"] == "ok"
-        assert hdata["corpus_docs"] >= 1
-        assert hdata["total_chunks"] >= 1
+        assert hdata["mode"] == "dynamic"
 
-        list_resp = client.get("/api/v1/corpus/list")
-        assert list_resp.status_code == 200
-        assert len(list_resp.json()) == hdata["corpus_docs"]
-
-        check_resp = client.post(
-            "/api/v1/check",
+        # JSON two-text compare (exact copy)
+        source_sentence = (
+            "Cosine similarity treats each document as a vector of word weights "
+            "and measures the angle between two vectors."
+        )
+        cmp_resp = client.post(
+            "/api/v2/compare",
             json={
-                "text": "Cosine similarity treats each document as a vector of word weights and measures the angle between two vectors.",
-                "top_k": 10,
+                "source_text": source_sentence,
+                "suspect_text": source_sentence,
+                "top_k": 5,
             },
         )
-        assert check_resp.status_code == 200
-        rdata = check_resp.json()
+        assert cmp_resp.status_code == 200
+        rdata = cmp_resp.json()
         assert rdata["total_sentences"] == 1
         assert rdata["sentence_results"][0]["category"] == "exact_copy"
 
+        # Multipart file upload compare using demo samples
+        src_bytes = (SAMPLES_DIR / "1_short_original.txt").read_bytes()
+        sus_bytes = (SAMPLES_DIR / "1_short_paraphrased.txt").read_bytes()
         file_resp = client.post(
-            "/api/v1/check",
-            files={"file": ("suspect.txt", b"xyzzyqwerty123 unknown nonsense token.", "text/plain")},
-            data={"top_k": "5"},
+            "/api/v2/compare",
+            files={
+                "source_file": ("1_short_original.txt", src_bytes, "text/plain"),
+                "suspect_file": ("1_short_paraphrased.txt", sus_bytes, "text/plain"),
+            },
         )
         assert file_resp.status_code == 200
-        assert file_resp.json()["sentence_results"][0]["category"] == "original"
+        fdata = file_resp.json()
+        assert fdata["total_sentences"] == 5
+        assert fdata["counts_by_category"]["paraphrased"] >= 3
+
+        # Dynamic benchmark endpoint
+        bench_resp = client.post(
+            "/api/v2/benchmark",
+            files={
+                "source_file": ("1_short_original.txt", src_bytes, "text/plain"),
+                "suspect_file": ("1_short_paraphrased.txt", sus_bytes, "text/plain"),
+            },
+        )
+        assert bench_resp.status_code == 200
+        bdata = bench_resp.json()
+        assert len(bdata["methods"]) == 4
+        assert bdata["total_sentences"] == 5

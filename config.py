@@ -1,14 +1,11 @@
-"""Central configuration for VeriText Hybrid Plagiarism & Paraphrase Detection System."""
+"""Central configuration for VeriText Dynamic Hybrid Plagiarism & Paraphrase Detection System."""
 
 from pathlib import Path
 from typing import Dict
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
-CORPUS_DIR = DATA_DIR / "corpus"
 SAMPLES_DIR = DATA_DIR / "samples"
-INDEX_DIR = DATA_DIR / "index_store"
-BENCHMARK_FILE = DATA_DIR / "benchmark" / "labeled_dataset.json"
 HF_CACHE_DIR = BASE_DIR / ".hf_cache"
 
 # Retrieval & NLP settings
@@ -21,7 +18,7 @@ TOP_K_CANDIDATES = 10
 MIN_SENTENCE_WORDS = 4
 EMBEDDING_MODEL = "all-MiniLM-L6-v2"
 
-# Classification thresholds (calibrated on labeled benchmark)
+# Classification thresholds
 THRESHOLDS: Dict[str, float] = {
     "exact_jaccard": 0.75,
     "exact_lexical": 0.85,

@@ -70,3 +70,12 @@ class CheckRequest(BaseModel):
     top_k: int = Field(default=10, ge=1, le=50)
     thresholds: Optional[Dict[str, float]] = None
     use_scratch_tfidf: bool = False
+
+
+class CompareRequest(BaseModel):
+    source_text: str = Field(..., min_length=1, description="Original/reference text to compare against.")
+    suspect_text: str = Field(..., min_length=1, description="Suspect/submitted text to evaluate.")
+    source_label: str = Field(default="Original Source Text")
+    top_k: int = Field(default=10, ge=1, le=50)
+    thresholds: Optional[Dict[str, float]] = None
+    use_scratch_tfidf: bool = False
